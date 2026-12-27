@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shake the Nonsense Tree</title>
+<meta name="claude:search" content="A silly word game on a syntax tree. Tap words to swap them, flip the sentence, and watch a judge rate the nonsense.">
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Andika&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff3ee;--ink:#17323a;--node:#2b3fd1;--word:#c4213f;--leaf:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10262c;--ink:#e6f6f2;--node:#9fb0ff;--word:#ff8fa3;--leaf:#1c3b43;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10262c;--ink:#e6f6f2;--node:#9fb0ff;--word:#ff8fa3;--leaf:#1c3b43;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Andika,sans-serif;text-align:center;padding:16px}
+h1{font:400 clamp(2rem,8vw,3rem) Chewy,cursive;margin:0}
+svg{width:100%;max-width:640px;height:auto;overflow:visible}
+line{stroke:var(--ink);stroke-width:2}
+text{text-anchor:middle;font-size:22px;fill:var(--node)}
+.w{cursor:pointer;outline:none}.w rect{fill:var(--leaf);stroke:var(--word);stroke-width:2}
+.w text{fill:var(--word);font-size:14px}.w:focus-visible rect{stroke-width:5}
+.pop{animation:p .4s;transform-box:fill-box;transform-origin:center}
+@keyframes p{40%{transform:scale(1.25) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+#s{font:400 clamp(1.5rem,6vw,2.1rem) Chewy,cursive;margin:12px 0}
+button{font:inherit;background:var(--ink);color:var(--bg);border:0;border-radius:99px;padding:8px 18px;margin:4px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Shake the nonsense tree</h1>
+<p>Tap a red word to swap it.</p>
+<svg viewBox="0 0 660 400" id="t" aria-label="Syntax tree"></svg>
+<p id="s" aria-live="polite"></p>
+<p id="j" aria-live="polite">The Grammar Goose is watching.</p>
+<button id="all">Shake the whole tree</button><button id="flip">Read it backwards</button><button id="reset">Reset</button>
+<script>
+const W=[["Colorless","Lugubrious","Perfidious","Gargantuan","Ineffable","Obstreperous","Sesquipedalian","Crepuscular","Mellifluous","Cantankerous","Ephemeral","Bumptious"],["green","cerulean","iridescent","gelatinous","vermilion","sanctimonious","bilious","diaphanous","rambunctious","moth-eaten","effervescent","byzantine"],["ideas","platypuses","bureaucrats","conundrums","gargoyles","harpsichords","curmudgeons","axolotls","soliloquies","rutabagas","poltergeists","marmalades"],["sleep","pontificate","absquatulate","gallivant","ruminate","caterwaul","perambulate","bloviate","fossilize","canoodle","evanesce","skedaddle"],["furiously","surreptitiously","magnanimously","lackadaisically","vociferously","posthumously","obsequiously","willy-nilly","ostentatiously","quixotically","sheepishly","helter-skelter"]];
+const R=["HONK. Grammatical. Deeply unwell.","The Goose has called your mother.","Perfect syntax. Zero adult supervision.","The Goose laughed so hard it laid a comma.","10/10. Please never say this at a wedding.","The Goose is now a little afraid of you."];
+let i=[0,0,0,0,0],back=false;
+const L=[[240,30,120,100],[240,30,470,100],[120,100,50,180],[120,100,200,180],[200,180,145,260],[200,180,265,260],[470,100,400,180],[470,100,560,180],[50,180,50,315],[145,260,145,315],[265,260,265,315],[400,180,400,315],[560,180,560,315]];
+const N=[["TP",240,30],["NP",120,100],["VP",470,100],["AP",50,180],["NP",200,180],["AP",145,260],["NP",265,260],["VP",400,180],["AdvP",560,180]];
+const X=[55,170,290,430,575],Y=[340,375,340,340,375];
+const svg=document.getElementById("t");
+function draw(changed){
+ let h=L.map((l,k)=>{let[a,b,c,d]=l;if(k>7){c=X[k-8];d=Y[k-8]-25}return `<line x1="${a}" y1="${b+10}" x2="${c}" y2="${d-(k>7?0:24)}"/>`}).join("");
+ h+=N.map(n=>`<text x="${n[1]}" y="${n[2]+2}">${n[0]}</text>`).join("");
+ h+=W.map((w,k)=>`<g class="w ${changed.includes(k)?"pop":""}" data-k="${k}" tabindex="0" role="button"><rect x="${X[k]-58}" y="${Y[k]-25}" width="116" height="36" rx="12"/><text x="${X[k]}" y="${Y[k]}">${w[i[k]]}</text></g>`).join("");
+ svg.innerHTML=h;
+ let s=W.map((w,k)=>w[i[k]].toLowerCase());if(back)s.reverse();
+ s=s.join(" ");document.getElementById("s").textContent=s[0].toUpperCase()+s.slice(1)+".";
+}
+const judge=t=>document.getElementById("j").textContent=t||R[Math.random()*R.length|0];
+function swap(ks){ks.forEach(k=>i[k]=(i[k]+1+(ks.length>1?Math.random()*(W[k].length-1)|0:0))%W[k].length);draw(ks);judge();svg.querySelector(`[data-k="${ks[0]}"]`).focus({preventScroll:true})}
+svg.onclick=e=>{const g=e.target.closest(".w");if(g)swap([+g.dataset.k])};
+svg.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();const g=e.target.closest(".w");if(g)swap([+g.dataset.k])}};
+document.getElementById("all").onclick=()=>swap([0,1,2,3,4]);
+document.getElementById("flip").onclick=()=>{back=!back;draw([]);judge(back?"The Goose reads it backwards. The Goose regrets this.":"Forwards again. Relief.")};
+document.getElementById("reset").onclick=()=>{i=[0,0,0,0,0];back=false;draw([]);judge("The Grammar Goose is watching.")};
+draw([]);
+</script>
+</body>
+</html>
